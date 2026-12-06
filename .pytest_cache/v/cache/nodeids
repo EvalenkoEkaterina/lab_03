@@ -1,6 +1,9 @@
 [
   "tests/test_catalog.py::test_add",
   "tests/test_catalog.py::test_atomic_load",
+  "tests/test_catalog.py::test_category_index_add",
+  "tests/test_catalog.py::test_category_index_load",
+  "tests/test_catalog.py::test_category_index_remove",
   "tests/test_catalog.py::test_contains",
   "tests/test_catalog.py::test_contains_not_found",
   "tests/test_catalog.py::test_corrupted_file",
@@ -31,5 +34,8 @@
   "tests/test_models.py::test_invalid_stops[2.5]",
   "tests/test_models.py::test_invalid_stops[\\u0434\\u0435\\u0432\\u044f\\u0442\\u044c]",
   "tests/test_models.py::test_invalid_year",
-  "tests/test_models.py::test_valid_route"
+  "tests/test_models.py::test_valid_route",
+  "tests/test_readonly.py::test_readonly_access",
+  "tests/test_readonly.py::test_readonly_no_modification",
+  "tests/test_readonly.py::test_readonly_updates"
 ]

@@ -21,12 +21,17 @@ class RouteCatalog:
 
     def __init__(self):
         self._items = {}
+        self._category_index = {}
     def add(self, route):
         if type(route) is not TransportRoute:
             raise InvalidRouteError("Неверный тип объекта")
         if route.id in self._items:
             raise DuplicateIdError("Объект уже присутствует")
         self._items[route.id] = route
+        if route.category not in self._category_index:
+            self._category_index[route.category] = {}
+
+        self._category_index[route.category][route.id] = None
 
     def get(self, item_id):
         if item_id in self._items:
@@ -35,17 +40,21 @@ class RouteCatalog:
             raise RouteNotFoundError("Объект не найден по ключу")
 
     def remove(self, item_id):
-        if item_id in self._items:
-            return self._items.pop(item_id)
-        else:
+        if item_id not in self._items:
             raise RouteNotFoundError("Объект не найден по ключу")
+
+        route = self._items.pop(item_id)
+        del self._category_index[route.category][item_id]
+        if not self._category_index[route.category]:
+            del self._category_index[route.category]
+        return route
 
     def find_by_category(self, category):
         result = []
 
-        for route in self._items.values():
-            if route.category == category:
-                result.append(route)
+        for item_id in self._category_index.get(category, {}):
+            result.append(self._items[item_id])
+
         return result
 
     def find_by_name(self, query):
@@ -140,3 +149,4 @@ class RouteCatalog:
             raise CorruptedFileError("Некорректные данные маршрутов")
     
         self._items = temp._items
+        self._category_index = temp._category_index

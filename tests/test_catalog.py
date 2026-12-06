@@ -262,3 +262,49 @@ def test_migration(tmp_path):
     assert new_document["format_version"] == 2
     assert "price" in new_document["items"][0]
     assert new_document["items"][0]["price"] is None
+
+def test_category_index_add():
+    catalog = RouteCatalog()
+
+    route1 = TransportRoute(
+        "A001", "Остафьево", "Автобус", 2021, 17.8, 8
+    )
+    route2 = TransportRoute(
+        "A002", "Подольск", "Автобус", 2024, 25.5, 12
+    )
+
+    catalog.add(route1)
+    catalog.add(route2)
+
+    assert catalog._category_index["Автобус"] == {
+        "A001": None,
+        "A002": None
+    }
+
+    assert catalog.find_by_category("Автобус") == [route1, route2]
+
+def test_category_index_remove(filled_catalog):
+    filled_catalog.remove("C002")
+
+    assert "C002" not in filled_catalog._category_index["Электричка"]
+    assert "C032" in filled_catalog._category_index["Электричка"]
+
+    filled_catalog.remove("C032")
+
+    assert "Электричка" not in filled_catalog._category_index
+    assert filled_catalog.find_by_category("Электричка") == []
+
+
+def test_category_index_load(filled_catalog, tmp_path):
+    filename = tmp_path / "routes.json"
+
+    filled_catalog.save(filename)
+
+    new_catalog = RouteCatalog()
+    new_catalog.load(filename)
+
+    assert new_catalog._category_index == filled_catalog._category_index
+
+    assert new_catalog.find_by_category("Электричка") == (
+        filled_catalog.find_by_category("Электричка")
+    )

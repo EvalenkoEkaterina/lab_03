@@ -4,7 +4,7 @@ from transport_catalog.exceptions import (
     CatalogError,
     DuplicateIdError
 )
-
+from transport_catalog.readonly import ReadOnlyCatalog
 import uuid
 
 def show_menu():
@@ -20,14 +20,15 @@ def show_menu():
     print("9. Сохранить каталог в JSON")
     print("10. Загрузить каталог из JSON")
     print("11. Добавить маршруты из JSON")
+    print("12. Режим только для чтения")
     print("0. Выход")
 
 def add_route(catalog):
     item_id = input("Введите ID (Enter — автоматически): ").strip()
     if not item_id:
-        item_id = uuid.uuid4().hex[:8]
+        item_id = uuid.uuid4().hex[:4]
         while item_id in catalog:
-            item_id = uuid.uuid4().hex[:8]
+            item_id = uuid.uuid4().hex[:4]
     elif item_id in catalog:
         raise DuplicateIdError("Такой ID уже существует")
 
@@ -70,10 +71,73 @@ def import_routes(catalog):
         catalog.add(route)
     print(f"Добавлено маршрутов: {len(temp)}")
 
+def readonly_menu(catalog):
+    view = ReadOnlyCatalog(catalog)
+
+    while True:
+        print("\nРЕЖИМ ТОЛЬКО ДЛЯ ЧТЕНИЯ")
+        print("1. Найти маршрут по ID")
+        print("2. Поиск по категории")
+        print("3. Поиск по названию")
+        print("4. Показать все маршруты")
+        print("5. Количество маршрутов")
+        print("6. Проверить существование ID")
+        print("0. Вернуться в основное меню")
+
+        choice = input("Выберите действие: ").strip()
+        try:
+            if choice == "1":
+                item_id = input("Введите ID: ").strip()
+                print(view.get(item_id))
+
+            elif choice == "2":
+                category = input("Введите категорию: ").strip()
+                result = view.find_by_category(category)
+
+                if result:
+                    for route in result:
+                        print(route)
+                else:
+                    print("Маршруты не найдены")
+
+            elif choice == "3":
+                query = input("Введите название: ").strip()
+                result = view.find_by_name(query)
+
+                if result:
+                    for route in result:
+                        print(route)
+                else:
+                    print("Маршруты не найдены")
+
+            elif choice == "4":
+                if len(view) == 0:
+                    print("Каталог пуст")
+                else:
+                    for route in view:
+                        print(route)
+
+            elif choice == "5":
+                print(f"Количество маршрутов: {len(view)}")
+
+            elif choice == "6":
+                item_id = input("Введите ID: ").strip()
+
+                if item_id in view:
+                    print("Маршрут существует")
+                else:
+                    print("Маршрут не найден")
+
+            elif choice == "0":
+                break
+
+            else:
+                print("Неизвестная команда")
+        except CatalogError as error:
+            print(f"Ошибка каталога: {error}")
 
 def main():
     catalog = RouteCatalog()
-
     while True:
         show_menu()
         choice = input("Выберите действие: ").strip()
@@ -140,6 +204,9 @@ def main():
 
             elif choice == "11":
                 import_routes(catalog)
+
+            elif choice == "12":
+                readonly_menu(catalog)
 
             elif choice == "0":
                 print("Программа завершена")
