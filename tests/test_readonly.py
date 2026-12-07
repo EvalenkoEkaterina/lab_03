@@ -5,6 +5,7 @@ from transport_catalog.catalog import RouteCatalog
 from transport_catalog.readonly import ReadOnlyCatalog
 
 def test_readonly_access():
+    """Проверяет операции чтения через представление каталога."""
     catalog = RouteCatalog()
 
     route = TransportRoute(
@@ -22,6 +23,7 @@ def test_readonly_access():
     assert view.find_by_name("остафьево") == [route]
 
 def test_readonly_no_modification():
+    """Проверяет, что представление не позволяет изменить каталог."""
     catalog = RouteCatalog()
     view = ReadOnlyCatalog(catalog)
     route = TransportRoute(
@@ -37,6 +39,7 @@ def test_readonly_no_modification():
     assert len(catalog) == 0
 
 def test_readonly_updates():
+    """Проверяет, что представление отражает добавление и удаление маршрутов."""
     catalog = RouteCatalog()
     view = ReadOnlyCatalog(catalog)
     assert len(view) == 0

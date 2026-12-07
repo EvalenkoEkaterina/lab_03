@@ -10,6 +10,7 @@ import json
 from dataclasses import asdict
 
 class RouteCatalog:
+    """Хранит маршруты и поддерживает поиск, сохранение и загрузку."""
     FORMAT_VERSION = 2
 
     FIELDS_V1 = {
@@ -20,9 +21,19 @@ class RouteCatalog:
     FIELDS_V2 = FIELDS_V1 | {"price"}
 
     def __init__(self):
+        """Создаёт пустой каталог с индексом по категориям."""
         self._items = {}
         self._category_index = {}
     def add(self, route):
+        """Добавляет маршрут в каталог и индекс категории.
+
+        Args:
+            route: Маршрут для добавления.
+
+        Raises:
+            InvalidRouteError: Передан объект другого типа.
+            DuplicateIdError: Маршрут с таким идентификатором уже есть.
+        """
         if type(route) is not TransportRoute:
             raise InvalidRouteError("Неверный тип объекта")
         if route.id in self._items:
@@ -34,12 +45,34 @@ class RouteCatalog:
         self._category_index[route.category][route.id] = None
 
     def get(self, item_id):
+        """Находит маршрут по идентификатору.
+
+        Args:
+            item_id: Идентификатор маршрута.
+
+        Returns:
+            Найденный маршрут.
+
+        Raises:
+            RouteNotFoundError: Маршрут с таким идентификатором отсутствует.
+        """
         if item_id in self._items:
             return self._items[item_id]
         else:
             raise RouteNotFoundError("Объект не найден по ключу")
 
     def remove(self, item_id):
+        """Удаляет маршрут из каталога и индекса категории.
+
+        Args:
+            item_id: Идентификатор маршрута.
+
+        Returns:
+            Удалённый маршрут.
+
+        Raises:
+            RouteNotFoundError: Маршрут с таким идентификатором отсутствует.
+        """
         if item_id not in self._items:
             raise RouteNotFoundError("Объект не найден по ключу")
 
@@ -50,6 +83,14 @@ class RouteCatalog:
         return route
 
     def find_by_category(self, category):
+        """Ищет маршруты по точному названию категории.
+
+        Args:
+            category: Название категории.
+
+        Returns:
+            Список маршрутов этой категории в порядке добавления.
+        """
         result = []
 
         for item_id in self._category_index.get(category, {}):
@@ -58,6 +99,14 @@ class RouteCatalog:
         return result
 
     def find_by_name(self, query):
+        """Ищет маршруты по части названия без учёта регистра.
+
+        Args:
+            query: Подстрока для поиска.
+
+        Returns:
+            Список совпавших маршрутов в порядке добавления.
+        """
         result = []
 
         for route in self._items.values():
@@ -66,15 +115,33 @@ class RouteCatalog:
         return result
 
     def __len__(self):
+        """Возвращает количество маршрутов в каталоге."""
         return len(self._items)
 
     def __contains__(self, item_id):
+        """Проверяет наличие маршрута по идентификатору.
+
+        Args:
+            item_id: Идентификатор маршрута.
+
+        Returns:
+            True, если маршрут есть в каталоге, иначе False.
+        """
         return item_id in self._items
 
     def __iter__(self):
+        """Возвращает итератор по маршрутам в порядке добавления."""
         return iter(self._items.values())
 
     def save(self, filename):
+        """Сохраняет каталог в JSON-файл текущей версии формата.
+
+        Args:
+            filename: Путь к файлу для записи.
+
+        Raises:
+            OSError: Файл не удалось открыть или записать.
+        """
         result = []
 
         for route in self._items.values():
@@ -88,6 +155,17 @@ class RouteCatalog:
         with open(filename, "w", encoding="utf-8") as file:
             json.dump(document, file, ensure_ascii=False, indent=4)
     def _migrate(self, document):
+        """Обновляет документ версии 1 до версии 2 на месте.
+
+        Args:
+            document: Документ с проверенной версией и списком маршрутов.
+
+        Returns:
+            Тот же документ с полем цены у маршрутов после миграции.
+
+        Raises:
+            CorruptedFileError: Запись маршрута имеет неверную структуру для версии 1.
+        """
         version = document["format_version"]
 
         if version == 1:
@@ -104,6 +182,15 @@ class RouteCatalog:
 
         return document
     def load(self, filename):
+        """Заменяет содержимое каталога после успешной загрузки JSON-файла.
+
+        Args:
+            filename: Путь к файлу для чтения.
+
+        Raises:
+            CorruptedFileError: Файл не читается или содержит некорректные данные.
+            UnsupportedVersionError: Версия формата не поддерживается.
+        """
         try:
             with open(filename, "r", encoding="utf-8") as file:
                 document = json.load(file)

@@ -11,6 +11,7 @@ from transport_catalog.exceptions import (
 )
 
 def test_add():
+    """Проверяет добавление маршрута и его доступность по идентификатору."""
     catalog = RouteCatalog()
     route = TransportRoute("R003", "Центр", "Автобус", 2008, 13, 14
     )
@@ -21,6 +22,7 @@ def test_add():
     assert catalog.get("R003") == route
 
 def test_duplicate_id():
+    """Проверяет, что повторный идентификатор вызывает ошибку и размер каталога сохраняется."""
     catalog = RouteCatalog()
 
     route = TransportRoute(
@@ -33,6 +35,7 @@ def test_duplicate_id():
     assert len(catalog) == 1
 
 def test_get():
+    """Проверяет получение добавленного маршрута по идентификатору."""
     catalog = RouteCatalog()
     route = TransportRoute(
         "N900", "Марьино", "Троллейбус", 2017, 24.5, 16
@@ -41,6 +44,7 @@ def test_get():
     assert catalog.get("N900") == route
 
 def test_get_not_found():
+    """Проверяет ошибку при запросе отсутствующего маршрута."""
     catalog = RouteCatalog()
     route = TransportRoute(
             "M000", "Марьино", "Троллейбус", 2017, 24.5, 16
@@ -49,6 +53,7 @@ def test_get_not_found():
         catalog.get("M000")
 
 def test_remove():
+    """Проверяет удаление маршрута и возвращаемый объект."""
     catalog = RouteCatalog()
     route = TransportRoute(
             "A890", "Минск", "Поезд", 2017, 1003.9, 13
@@ -59,6 +64,7 @@ def test_remove():
     assert "A890" not in catalog
 
 def test_remove_not_found():
+    """Проверяет ошибку при удалении отсутствующего маршрута."""
     catalog = RouteCatalog()
     route = TransportRoute(
         "N300", "Люблино", "Троллейбус", 2019, 21.3, 24
@@ -68,6 +74,7 @@ def test_remove_not_found():
 
 @pytest.fixture
 def filled_catalog():
+    """Создаёт каталог с четырьмя маршрутами трёх категорий."""
     catalog = RouteCatalog()
 
     route1 = TransportRoute(
@@ -91,16 +98,19 @@ def filled_catalog():
     return catalog
 
 def test_find_by_category(filled_catalog):
+    """Проверяет поиск маршрутов по категории."""
     result = filled_catalog.find_by_category("Автобус")
 
     assert len(result) == 1
     assert result[0].id == "A001"
 
 def test_find_by_category_empty(filled_catalog):
+    """Проверяет пустой результат поиска по отсутствующей категории."""
     result = filled_catalog.find_by_category("Трамвай")
     assert len(result) == 0
 
 def test_find_by_name(filled_catalog):
+    """Проверяет поиск по части названия маршрута."""
     result = filled_catalog.find_by_name("пухов")
 
     assert len(result) == 2
@@ -108,22 +118,27 @@ def test_find_by_name(filled_catalog):
     assert result[1].id == "C032"
 
 def test_find_by_name_ignore_case(filled_catalog):
+    """Проверяет поиск по названию без учёта регистра."""
     result = filled_catalog.find_by_name("сеРпухОв")
     assert len(result) == 2
     assert result[0].id == "C002"
     assert result[1].id == "C032"
   
 def test_find_by_name_empty(filled_catalog):
+    """Проверяет пустой результат поиска по названию без совпадений."""
     result = filled_catalog.find_by_name("Сокол")
     assert len(result) == 0
 
 def test_len(filled_catalog):
+    """Проверяет количество маршрутов в каталоге."""
     assert len(filled_catalog) == 4
 
 def test_contains(filled_catalog):
+    """Проверяет наличие маршрута по идентификатору через оператор in."""
     assert "A001" in filled_catalog
 
 def test_iter(filled_catalog):
+    """Проверяет обход маршрутов в порядке добавления."""
     ids = []
     for route in filled_catalog:
         ids.append(route.id)
@@ -133,9 +148,11 @@ def test_iter(filled_catalog):
     assert ids[3] == "C032"
 
 def test_contains_not_found(filled_catalog):
+    """Проверяет отсутствие неизвестного идентификатора в каталоге."""
     assert "X999" not in filled_catalog
 
 def test_save(filled_catalog, tmp_path):
+    """Проверяет структуру сохранённого JSON и наличие поля цены."""
     filename = tmp_path / "routes.json"
     filled_catalog.save(filename)
     assert filename.exists()
@@ -147,6 +164,7 @@ def test_save(filled_catalog, tmp_path):
     assert "price" in document["items"][0]
 
 def test_save_load(filled_catalog, tmp_path):
+    """Проверяет сохранение маршрутов и их порядка после загрузки."""
     filename = tmp_path / "routes.json"
     filled_catalog.save(filename)
     new_catalog = RouteCatalog()
@@ -155,6 +173,7 @@ def test_save_load(filled_catalog, tmp_path):
 
 
 def test_corrupted_file(tmp_path):
+    """Проверяет ошибку при загрузке некорректного JSON."""
     filename = tmp_path / "broken.json"
     filename.write_text("Некорректный JSON", encoding="utf-8")
     catalog = RouteCatalog()
@@ -162,6 +181,7 @@ def test_corrupted_file(tmp_path):
         catalog.load(filename)
 
 def test_unsupported_version(tmp_path):
+    """Проверяет ошибку при загрузке неподдерживаемой версии формата."""
     filename = tmp_path / "routes.json"
     document = {
         "format_version": 999,
@@ -175,6 +195,7 @@ def test_unsupported_version(tmp_path):
 
 
 def test_atomic_load(filled_catalog, tmp_path):
+    """Проверяет сохранность каталога при ошибке загрузки."""
     filename = tmp_path / "broken_routes.json"
     old_routes = list(filled_catalog)
     document = {
@@ -207,6 +228,7 @@ def test_atomic_load(filled_catalog, tmp_path):
 
 
 def test_search_independence(filled_catalog):
+    """Проверяет, что очистка результатов поиска не влияет на каталог."""
     result = filled_catalog.find_by_category("Электричка")
 
     result.clear()
@@ -216,6 +238,7 @@ def test_search_independence(filled_catalog):
     assert len(filled_catalog.find_by_category("Электричка")) == 2
 
 def test_migration(tmp_path):
+    """Проверяет перенос данных из версии 1 в версию 2 с добавлением поля цены."""
     filename = tmp_path / "old_routes.json"
 
     document = {
@@ -264,6 +287,7 @@ def test_migration(tmp_path):
     assert new_document["items"][0]["price"] is None
 
 def test_category_index_add():
+    """Проверяет обновление индекса категорий при добавлении маршрутов."""
     catalog = RouteCatalog()
 
     route1 = TransportRoute(
@@ -284,6 +308,7 @@ def test_category_index_add():
     assert catalog.find_by_category("Автобус") == [route1, route2]
 
 def test_category_index_remove(filled_catalog):
+    """Проверяет удаление маршрута и опустевшей категории из индекса."""
     filled_catalog.remove("C002")
 
     assert "C002" not in filled_catalog._category_index["Электричка"]
@@ -296,6 +321,7 @@ def test_category_index_remove(filled_catalog):
 
 
 def test_category_index_load(filled_catalog, tmp_path):
+    """Проверяет восстановление индекса категорий после загрузки."""
     filename = tmp_path / "routes.json"
 
     filled_catalog.save(filename)

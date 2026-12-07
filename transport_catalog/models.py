@@ -6,6 +6,20 @@ from .exceptions import InvalidRouteError
 
 @dataclass(frozen=True)
 class TransportRoute:
+    """Представляет неизменяемый транспортный маршрут.
+
+    Args:
+        id: Идентификатор маршрута.
+        name: Название маршрута.
+        category: Категория транспорта.
+        year: Год открытия маршрута.
+        distance: Протяжённость маршрута.
+        stops: Число остановок.
+        price: Стоимость проезда или None, если она не указана.
+
+    Raises:
+        InvalidRouteError: Одно из полей содержит недопустимое значение.
+    """
     ALLOWED_CATEGORIES = {
     "Автобус",
     "Трамвай",
@@ -23,6 +37,11 @@ class TransportRoute:
     price: float | None = None
 
     def __post_init__(self):
+        """Проверяет поля маршрута после его создания.
+
+        Raises:
+            InvalidRouteError: Одно из полей содержит недопустимое значение.
+        """
         if not isinstance(self.id, str) or not self.id.strip():
             raise InvalidRouteError("ID должен быть непустой строкой")
 
